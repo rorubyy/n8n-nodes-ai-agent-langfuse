@@ -50,6 +50,7 @@
     "@langchain/openai": "1.5.5",
     "generate-schema": "2.6.0",
     "langchain": "1.5.4",
+    "langfuse": "^3.0.0",
     "langfuse-langchain": "^3.0.0",
     "lodash": "^4.17.21",
     "n8n-core": "2.9.0",

@@ -21,6 +21,8 @@ import { finalizeResult } from './finalizeResult';
 import { prepareItemContext } from './prepareItemContext';
 import { runAgent } from './runAgent';
 import { CallbackHandler } from 'langfuse-langchain'; 		// add langfuse handler 
+import { Langfuse } from 'langfuse';
+import { createHash } from 'crypto';
 
 
 type BatchResult = AgentResult | EngineRequest<RequestResponseMetadata>;
@@ -119,10 +121,26 @@ export async function executeBatch(
 			} else {
 				parsedCustomMetadata = rawMetadata.customMetadata;
 			}
-			langfuseHandler = new CallbackHandler({
+			const langfuse = new Langfuse({
 				publicKey: langfuseCreds.publicKey as string,
 				secretKey: langfuseCreds.secretKey as string,
 				baseUrl: (langfuseCreds.url as string) ?? process.env.LANGFUSE_HOST,
+			});
+			// Same trace for every round (LLM -> tools -> LLM) of one n8n execution
+			const traceId = createHash('sha256')
+				.update(`${ctx.getExecutionId()}:${ctx.getNode().name}:${itemIndex}`)
+				.digest('hex')
+				.slice(0, 32);
+			const trace = langfuse.trace({
+				id: traceId,
+				name: `[${ctx.getWorkflow().name}] ${ctx.getNode().name}`,
+				sessionId: rawMetadata.sessionId,
+				userId: rawMetadata.userId,
+				metadata: parsedCustomMetadata,
+			});
+			langfuseHandler = new CallbackHandler({
+				root: trace,
+				updateRoot: true, // trace input/output follow the last round (final answer)
 				sessionId: rawMetadata.sessionId,
 				userId: rawMetadata.userId,
 				metadata: parsedCustomMetadata,

@@ -2,6 +2,9 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+### Fixed
+- V3: keep a single Langfuse trace per agent execution across tool-call rounds (previously each round created a separate trace with empty name/input). Fixes #21
 ## [0.1.29] - 2026-08-06
 
 ### Fixed
